@@ -56,8 +56,8 @@ class VoiceAssistant:
         if status:
             print(f"Audio status: {status}")
 
-        # Convert to int16 and add to queue
-        audio_data = (indata[:, 0] * 32767).astype(np.int16)
+        # Convert CFFI buffer to numpy array first, then flatten
+        audio_data = np.frombuffer(indata, dtype=np.int16).copy()
         self.audio_queue.put(audio_data.tobytes())
 
         # Add to circular buffer for wake word detection
@@ -83,10 +83,28 @@ class VoiceAssistant:
     def transcribe_with_openai(self, audio_data: np.ndarray) -> str:
         """Send audio to OpenAI Whisper for transcription."""
         try:
-            # Convert numpy array to WAV bytes
+            from pydub import AudioSegment
+
+            # Convert numpy array to AudioSegment
+            # First normalize to int16 range if needed
+            if audio_data.dtype != np.int16:
+                audio_int16 = (audio_data * 32767).astype(np.int16)
+            else:
+                audio_int16 = audio_data
+
+            # Create AudioSegment from raw audio data
+            audio_segment = AudioSegment(
+                audio_int16.tobytes(),
+                frame_rate=SAMPLE_RATE,
+                sample_width=2,  # 2 bytes for int16
+                channels=1
+            )
+
+            # Export to MP3 in memory
             buffer = io.BytesIO()
-            sf.write(buffer, audio_data.astype(np.float32) / 32767.0, SAMPLE_RATE, format='WAV')
+            audio_segment.export(buffer, format="mp3", bitrate="64k")
             buffer.seek(0)
+            buffer.name = "audio.mp3"
 
             print("Sending audio to OpenAI Whisper...")
             transcript = client.audio.transcriptions.create(
