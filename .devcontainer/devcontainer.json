@@ -1,0 +1,56 @@
+{
+  "name": "Voice Assistant (Python + MCP + Spotify)",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "remoteUser": "appuser",
+  "workspaceFolder": "/app",
+  "runArgs": [
+    "-e", "PYTHONUNBUFFERED=1",
+    "-e", "PIP_DISABLE_PIP_VERSION_CHECK=1",
+    "-p", "8000:8000"
+    /* На Linux можно добавить доступ к аудио:
+       "--device=/dev/snd"
+       На macOS это не сработает (ограничение Docker Desktop). */
+  ],
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": false
+    },
+    "ghcr.io/devcontainers/features/git:1": {}
+  },
+  "settings": {
+    "terminal.integrated.defaultProfile.linux": "bash",
+    "python.defaultInterpreterPath": "/usr/local/bin/python",
+    "python.analysis.typeCheckingMode": "basic",
+    "python.formatting.provider": "black",
+    "editor.formatOnSave": true
+  },
+  "extensions": [
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-toolsai.jupyter",
+    "charliermarsh.ruff",
+    "tamasfe.even-better-toml"
+  ],
+  "forwardPorts": [8000],
+  "containerEnv": {
+    "PYTHONPATH": "/app"
+  },
+  "initializeCommand": "",
+  "onCreateCommand": "",
+  "postCreateCommand": "bash .devcontainer/postCreate.sh",
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md", "main.py"]
+    },
+    "vscode": {
+      "settings": {
+        "files.exclude": {
+          "**/__pycache__": true
+        }
+      }
+    }
+  }
+}
