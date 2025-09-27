@@ -83,28 +83,18 @@ class VoiceAssistant:
     def transcribe_with_openai(self, audio_data: np.ndarray) -> str:
         """Send audio to OpenAI Whisper for transcription."""
         try:
-            from pydub import AudioSegment
-
-            # Convert numpy array to AudioSegment
-            # First normalize to int16 range if needed
-            if audio_data.dtype != np.int16:
-                audio_int16 = (audio_data * 32767).astype(np.int16)
-            else:
-                audio_int16 = audio_data
-
-            # Create AudioSegment from raw audio data
-            audio_segment = AudioSegment(
-                audio_int16.tobytes(),
-                frame_rate=SAMPLE_RATE,
-                sample_width=2,  # 2 bytes for int16
-                channels=1
-            )
-
-            # Export to MP3 in memory
+            # Convert numpy array to proper WAV format
             buffer = io.BytesIO()
-            audio_segment.export(buffer, format="mp3", bitrate="64k")
+            
+            # Ensure audio is in the correct format (float32, range -1 to 1)
+            normalized_audio = audio_data.astype(np.float32) / 32767.0
+            
+            # Write WAV file with proper headers
+            sf.write(buffer, normalized_audio, SAMPLE_RATE, format='WAV', subtype='PCM_16')
             buffer.seek(0)
-            buffer.name = "audio.mp3"
+            
+            # Set name attribute for OpenAI to recognize format
+            buffer.name = "audio.wav"
 
             print("Sending audio to OpenAI Whisper...")
             transcript = client.audio.transcriptions.create(
